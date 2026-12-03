@@ -362,7 +362,7 @@ with st.sidebar:
         ["Demo scene (synthetic, ground truth known)", "Hermiston dataset (processed folder)"],
         index=0,
     )
-    seed = st.number_input("Random seed", value=int(base_cfg["random_seed"]), step=1)
+    seed = int(base_cfg["random_seed"])
     source_key, data_dir, source_error = scene_source(choice, int(seed))
     if source_key is None:
         st.warning(source_error or "Hermiston is unavailable. Showing the demo scene.")
@@ -417,7 +417,7 @@ if run:
         st.session_state["scene_key"] = (source_key, int(seed))
 result = st.session_state.get("result")
 if result is not None and st.session_state.get("scene_key") != (source_key, int(seed)):
-    st.info("The scene or seed changed. Launch the investigation again to refresh results.")
+    st.info("The scene changed. Launch the investigation again to refresh results.")
 
 tab_scene, tab_board, tab_verdict, tab_spatial, tab_lab, tab_explain = st.tabs(
     ["The scene", "Agent board", "Verdict", "Spatial comparison", "Experiment lab", "Keywords"]
@@ -579,7 +579,10 @@ with tab_verdict:
             else:
                 st.info("The Spectral Agent is benched, so no factor maps or cause ranking are available.")
 
-        if has_truth:
+        if has_truth and np.shape(gt) != np.shape(valid):
+            st.info("The reference map belongs to a different scene than these results. "
+                    "Launch the investigation again to refresh the scores.")
+        elif has_truth:
             pred = predicted_change(result, count_uncertain)
             multi = evaluate(pred, gt.astype(bool), valid)
             base = evaluate(st.session_state["baseline"]["change_map"], gt.astype(bool), valid)
